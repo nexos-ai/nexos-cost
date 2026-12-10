@@ -1,0 +1,33 @@
+{
+  "name": "nexos-cost",
+  "version": "1.0.0",
+  "description": "Shows what nexos.ai actually charged for the current Claude Code session, read from the nexos usage API",
+  "author": { "name": "nexos.ai" },
+  "license": "MIT",
+  "keywords": ["nexos", "cost", "usage", "gateway"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "api_url": {
+      "type": "string",
+      "title": "nexos API URL",
+      "description": "https base URL of the nexos API to read usage from. Leave empty to use the nexos.ai host Claude Code already sends its requests to. Set it only for a nexos host outside nexos.ai; the API key is sent there.",
+      "required": false,
+      "default": ""
+    },
+    "api_key": {
+      "type": "string",
+      "title": "nexos API key",
+      "description": "Key used to read /v1/usage. Leave empty to use ANTHROPIC_AUTH_TOKEN or ANTHROPIC_API_KEY. Stored in secure storage, never in settings.json.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    },
+    "replace_usage": {
+      "type": "boolean",
+      "title": "Answer /usage with the nexos report",
+      "description": "When on, /usage shows the nexos report instead of Claude Code's own panel.",
+      "required": false,
+      "default": false
+    }
+  }
+}

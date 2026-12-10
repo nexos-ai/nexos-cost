@@ -1,0 +1,5 @@
+{
+  "name": "nexos-cost",
+  "owner": { "name": "nexos.ai" },
+  "plugins": [{ "name": "nexos-cost", "source": "./" }]
+}
