@@ -1,6 +1,6 @@
 {
   "name": "nexos-cost",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows what nexos.ai actually charged for the current Claude Code session, read from the nexos usage API",
   "author": { "name": "nexos.ai" },
   "license": "MIT",
