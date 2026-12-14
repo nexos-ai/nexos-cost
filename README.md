@@ -7,10 +7,12 @@ Claude Code works out cost locally from its own price list. Behind the nexos gat
 ## What you get
 
 - A status line entry, `nexos $0.38 · 155 req`, refreshed after every turn.
-- `/nexos-cost`: the session's cost, request count, token breakdown and cost per model.
+- `/nexos-cost`: the session's cost, request count, token breakdown and cost per model. The report is shown to you only; Claude does not read it.
 - Optionally, `/usage` answered with the same report (`replace_usage`).
 
 ## Install
+
+Requires Claude Code 2.1.326 or later. On an older version, `/nexos-cost` and `/usage` say to run `claude update` instead of showing the report; the status line keeps working.
 
 At the prompt of a Claude Code session:
 
@@ -54,6 +56,7 @@ nexos groups requests by the `X-Claude-Code-Session-Id` header Claude Code sends
 - Claude Code passes a mod's own requests through every installed mod's `http.fetch` hooks, as it does for any mod. Install only mods you trust next to this one.
 - The only request the mod makes is `GET /v1/usage` for the current session. It reads no prompts, responses or files.
 - What the key can see is decided by nexos: `/v1/usage` applies the key's normal access scope.
+- The `/nexos-cost` report, and `/usage` when `replace_usage` is on, are shown to you and not sent to Claude. Model names in the report come from your company's settings in nexos, so the mod quotes them, keeps only letters, digits, spaces, `.`, `-` and `_`, and cuts them at 40 characters. This still applies when Claude does read the report, as when the command runs while a turn is in progress.
 
 ## Limits
 

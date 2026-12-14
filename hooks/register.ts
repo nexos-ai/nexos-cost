@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, PluginOptions, Register, Timer } from 'claude-code'
+import type { CommandRunResult, EngineInterface, PluginOptions, Register, Timer } from 'claude-code'
 
 import type { NexosCost, NexosRoute, NexosTopModel, NexosUsageMetrics } from '../types'
 
@@ -9,6 +9,9 @@ const SETTLE_DELAY_MS = 15_000
 const REQUEST_TIMEOUT_MS = 15_000
 const MAX_RANGE_DAYS = 89
 const ERROR_TEXT_LIMIT = 200
+const MODEL_NAME_LIMIT = 40
+const MIN_CLAUDE_CODE = [2, 1, 326] as const
+const OUTDATED_TEXT = `nexos-cost: the report needs Claude Code ${MIN_CLAUDE_CODE.join('.')} or later. Run \`claude update\`, then try again.`
 const TRUSTED_DOMAIN = 'nexos.ai'
 const MESSAGES_PATH = /\/v1\/messages(?:[/?]|$)/
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -98,13 +101,52 @@ function topModelsOf(raw: unknown): NexosTopModel[] {
 
   return raw
     .filter(row => row !== null && typeof row === 'object')
-    .map(row => ({ ...metricsOf(row), model: printable(String((row as { model?: unknown }).model ?? '?'), 80) }))
+    .map(row => ({ ...metricsOf(row), model: modelName((row as { model?: unknown }).model) }))
 }
 
 function printable(text: string, limit: number): string {
   const clean = text.replace(/[^\x20-\x7e]+/g, ' ').trim()
 
   return clean.length > limit ? `${clean.slice(0, limit)}…` : clean
+}
+
+export function modelName(raw: unknown): string {
+  const clean = String(raw ?? '')
+    .replace(/[^A-Za-z0-9._ -]+/g, '_')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+  if (!clean) {
+    return '?'
+  }
+
+  return clean.length > MODEL_NAME_LIMIT ? `${clean.slice(0, MODEL_NAME_LIMIT)}...` : clean
+}
+
+export function isSupportedVersion(version: string | undefined): boolean {
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version ?? '')
+  if (!match) {
+    return false
+  }
+
+  const parts = match.slice(1).map(Number)
+  for (const [i, min] of MIN_CLAUDE_CODE.entries()) {
+    const part = parts[i] ?? 0
+    if (part !== min) {
+      return part > min
+    }
+  }
+
+  return true
+}
+
+async function runsSupportedVersion($: EngineInterface): Promise<boolean> {
+  try {
+    const { version, base } = await $.session.version()
+
+    return isSupportedVersion(base ?? version)
+  } catch {
+    return false
+  }
 }
 
 export function money(metrics: NexosUsageMetrics): string {
@@ -285,9 +327,9 @@ export function describe(current: NexosCost | null, resolution: Resolution): str
       `            ${compact(t.tokens_input)} in · ${compact(t.tokens_output)} out · ${compact(t.tokens_reasoning)} reasoning · ${compact(t.tokens_cache_read)} cache read · ${compact(t.tokens_cache_write)} cache write`,
     )
     if (current.topModels.length > 0) {
-      lines.push('', 'By model:')
+      lines.push('', 'By model (names set by your company owner):')
       for (const row of current.topModels) {
-        lines.push(`  ${money(row).padStart(8)}  ${String(row.requests).padStart(5)} req  ${row.model}`)
+        lines.push(`  ${money(row).padStart(8)}  ${String(row.requests).padStart(5)} req  "${row.model}"`)
       }
     }
     lines.push(
@@ -311,8 +353,7 @@ const refreshes: { epoch: number; started: number; written: number; timers: Time
   timers: [],
 }
 
-async function refresh($: EngineInterface, settings: Settings): Promise<NexosCost | null> {
-  const epoch = refreshes.epoch
+async function refresh($: EngineInterface, settings: Settings, epoch = refreshes.epoch): Promise<NexosCost | null> {
   const seq = ++refreshes.started
   const resolution = await resolve($, settings)
   if ('reason' in resolution) {
@@ -347,11 +388,16 @@ function scheduleRefreshes($: EngineInterface, settings: Settings): void {
   refreshes.timers.push($.clock.after(FIRST_REFRESH_DELAY_MS, run), $.clock.after(SETTLE_DELAY_MS, run))
 }
 
-async function show($: EngineInterface, settings: Settings): Promise<{ text: string }> {
-  const current = await refresh($, settings)
+async function show($: EngineInterface, settings: Settings): Promise<CommandRunResult> {
+  const epoch = refreshes.epoch
+  if (!(await runsSupportedVersion($))) {
+    return { text: OUTDATED_TEXT, isTextDisplayOnly: true }
+  }
+
+  const current = await refresh($, settings, epoch)
   const shown = current ?? (await read($, report))
 
-  return { text: describe(shown, await resolve($, settings)) }
+  return { text: describe(shown, await resolve($, settings)), isTextDisplayOnly: true }
 }
 
 async function forgetSession($: EngineInterface): Promise<void> {
@@ -421,6 +467,7 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: COMMAND }, async $ => show($, settings)).catch(() => ({
     text: 'nexos-cost: the usage report could not be read right now. Try again in a moment.',
+    isTextDisplayOnly: true,
   }))
 
   if (settings.replaceUsage) {
