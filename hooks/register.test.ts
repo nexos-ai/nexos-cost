@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { baseUrlOfMessagesRequest, fromDate, isSupportedVersion, isTrustedHost, modelName, money, normalizeBaseUrl } from './register'
+import { baseUrlOfMessagesRequest, fromDate, isSupportedVersion, isTrustedHost, modelName, money, normalizeBaseUrl, sessionOf } from './register'
 
 const KEY = 'nx-secret-key'
 
@@ -336,6 +336,26 @@ describe('the session lifecycle', () => {
     await pending
 
     expect(statuses.at(-1)).toBe(undefined)
+  })
+})
+
+describe('which session the report is for', () => {
+  const ROUTE = { baseUrl: 'https://api.nexos.ai', sessionId: 'echoed-1', localId: 'cc-session-1' }
+
+  test('uses the id nexos echoed for this same session', () => {
+    expect(sessionOf(ROUTE, 'cc-session-1')).toBe('echoed-1')
+  })
+
+  test('does not use an id remembered by an earlier session', () => {
+    expect(sessionOf(ROUTE, 'cc-session-2')).toBe('cc-session-2')
+  })
+
+  test('does not use a route saved before the session was recorded', () => {
+    expect(sessionOf({ baseUrl: 'https://api.nexos.ai', sessionId: 'echoed-1' } as never, 'cc-session-1')).toBe('cc-session-1')
+  })
+
+  test('uses the current session id when nothing was remembered', () => {
+    expect(sessionOf(null, 'cc-session-1')).toBe('cc-session-1')
   })
 })
 

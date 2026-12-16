@@ -25,7 +25,7 @@
     "replace_usage": {
       "type": "boolean",
       "title": "Answer /usage with the nexos report",
-      "description": "When on, /usage shows the nexos report instead of Claude Code's own panel.",
+      "description": "When on, /usage in the terminal CLI shows the nexos report instead of Claude Code's own panel. The desktop app always shows its own Usage panel; use /nexos-cost there.",
       "required": false,
       "default": false
     }

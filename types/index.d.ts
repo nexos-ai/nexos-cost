@@ -22,6 +22,7 @@ export type NexosCost = {
 export type NexosRoute = {
   baseUrl: string
   sessionId: string
+  localId: string
 }
 
 declare module 'claude-code' {
