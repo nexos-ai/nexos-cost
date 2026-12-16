@@ -8,7 +8,7 @@ Claude Code works out cost locally from its own price list. Behind the nexos gat
 
 - A status line entry, `nexos $0.38 · 155 req`, refreshed after every turn.
 - `/nexos-cost`: the session's cost, request count, token breakdown and cost per model. The report is shown to you only; Claude does not read it.
-- Optionally, `/usage` answered with the same report (`replace_usage`).
+- Optionally, in the terminal CLI, `/usage` answered with the same report (`replace_usage`). The desktop app always shows its own Usage panel for `/usage`; use `/nexos-cost` there.
 
 ## Install
 
@@ -41,7 +41,7 @@ The mod reads usage from the same nexos.ai host, with the same key. Nothing else
 | --- | --- | --- |
 | `api_url` | empty | https base URL of the nexos API. Only needed for a nexos host outside `nexos.ai`. |
 | `api_key` | empty | Key for `/v1/usage`, kept in secure storage. Falls back to `ANTHROPIC_AUTH_TOKEN`, then `ANTHROPIC_API_KEY`. |
-| `replace_usage` | `false` | Answer `/usage` with the nexos report. |
+| `replace_usage` | `false` | In the terminal CLI, answer `/usage` with the nexos report. Has no effect in the desktop app. |
 
 ## How it works
 

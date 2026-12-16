@@ -63,6 +63,10 @@ export function baseUrlOfMessagesRequest(requestUrl: string): string | null {
   return normalizeBaseUrl(requestUrl.slice(0, match.index))
 }
 
+export function sessionOf(seen: NexosRoute | null, localId: string): string {
+  return seen?.localId === localId && seen.sessionId ? seen.sessionId : localId
+}
+
 function settingsOf(options: PluginOptions): Settings {
   const rawUrl = String(options.api_url ?? '').trim()
   const apiUrl = rawUrl ? normalizeBaseUrl(rawUrl) : null
@@ -222,8 +226,9 @@ async function resolve($: EngineInterface, settings: Settings): Promise<Resoluti
     return { reason: settings.apiUrlError }
   }
 
+  const localId = await $.session.id()
   const seen = await read($, route)
-  const sessionId = seen?.sessionId || (await $.session.id())
+  const sessionId = sessionOf(seen, localId)
 
   let baseUrl = settings.apiUrl
   if (!baseUrl) {
@@ -412,9 +417,10 @@ async function rememberRoute($: EngineInterface, settings: Settings, baseUrl: st
   if (baseUrl !== settings.apiUrl && !isTrustedHost(baseUrl)) {
     return
   }
+  const localId = await $.session.id()
   const seen = await read($, route)
-  if (seen?.baseUrl !== baseUrl || seen.sessionId !== sessionId) {
-    await update($, route, () => ({ baseUrl, sessionId }) satisfies NexosRoute)
+  if (seen?.baseUrl !== baseUrl || seen.sessionId !== sessionId || seen.localId !== localId) {
+    await update($, route, () => ({ baseUrl, sessionId, localId }) satisfies NexosRoute)
   }
 }
 
